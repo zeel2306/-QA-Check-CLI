@@ -36,3 +36,10 @@ scratch/
 qa-check-platform/apps/api/src/generated/
 *.tmp
 *.temp
+*.qa-check-upload.json
+*.qa-check-upload.json.lock
+*.qa-check-upload.json.*.tmp
+
+# Explicit local non-secret runtime composition (never credential storage)
+.qa-check-runtime.json
+.qa-check-upload-runtime.json

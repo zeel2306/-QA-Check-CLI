@@ -29,6 +29,12 @@ async function main() {
     process.exit(0);
   }
 
+  if (args[0] === "upload") {
+    const { runUploadCommand } = await import("./saas/cli.js");
+    await runUploadCommand(args.slice(1));
+    return;
+  }
+
   if (args[0] === "init") {
     const targetPath = args[1] && !args[1].startsWith("--") ? args[1] : process.cwd();
     const resolvedProjectPath = fs.realpathSync.native(path.resolve(targetPath));
@@ -197,12 +203,20 @@ async function main() {
   }
 
 const options: QaEngineOptions = {};
+let uploadEnabled = false;
+let allowLocalHttp = false;
 const explicitOptions: QaEngineOptions = {};
 
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
 
     switch (arg) {
+      case "--upload":
+        uploadEnabled = true;
+        break;
+      case "--allow-local-http":
+        allowLocalHttp = true;
+        break;
       case "--lighthouse-route-timeout-ms":
         explicitOptions.lighthouseRouteTimeoutMs = lighthouseRouteTimeout(Number(args[++i]));
         break;
@@ -409,6 +423,10 @@ if (finalOptions.ci) {
   if (process.exitCode !== 130) process.exitCode = exitCode;
 } else {
   printCommandGuide(resolvedProjectPath);
+}
+if (uploadEnabled) {
+  const { finishScanUpload } = await import("./saas/cli.js");
+  await finishScanUpload({enabled:true,allowLocalHttp,report,json:finalOptions.json,output:finalOptions.output});
 }
 }
 

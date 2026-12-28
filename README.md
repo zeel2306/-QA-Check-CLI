@@ -18,7 +18,8 @@ reporting tool for modern web projects.
 **QA Check CLI v2.0.0 is publicly released** and published on
 [npm](https://www.npmjs.com/package/qa-check-cli/v/2.0.0). See the
 [GitHub Release v2.0.0](https://github.com/zeel2306/-QA-Check-CLI/releases/tag/v2.0.0)
-for release notes.
+for release notes. Version **2.1.0** is prepared in this repository (unreleased)
+with explicit opt-in report upload support.
 
 ### Breaking change: Node.js 20 is no longer supported
 
@@ -303,6 +304,84 @@ qa-check . --no-history
 
 History is enabled by default. QA Check stores compact snapshots in
 `reports/history/` and shows recent score and issue trends in the HTML report.
+
+### Optional Report Upload (prepared in v2.1.0)
+
+Uploading is **always explicit and opt-in**. Setting tokens or configuration files
+alone never triggers an upload.
+
+Upload after a scan (nonfatal — never alters the scan result or exit code):
+
+```bash
+qa-check . --upload
+```
+
+Upload or retry a previously generated version-2 JSON report without re-scanning:
+
+```bash
+qa-check upload reports/report.json
+```
+
+Show upload command usage:
+
+```bash
+qa-check upload --help
+```
+
+Allow loopback HTTP (`localhost`, `127.0.0.1`, `[::1]`) for local development only
+(HTTPS is required for all other origins; redirects are always refused):
+
+```bash
+qa-check . --upload --allow-local-http
+qa-check upload reports/report.json --allow-local-http
+```
+
+#### Authentication configuration
+
+Provide these environment variables in your shell or CI secret manager (the CLI
+does not load `.env` files):
+
+- `QA_CHECK_API_URL`: HTTPS API origin, `/api/v1`, or `/api/v1/runs` URL (no credentials, queries, or fragments).
+- `QA_CHECK_PROJECT_ID`: authorized project UUID.
+- `QA_CHECK_TOKEN`: project-scoped token (`qac_` prefix).
+
+#### Optional Windows Credential Manager runtime profile
+
+On Windows, you may alternatively create an ignored, non-secret
+`.qa-check-upload-runtime.json` file (no tokens inside it):
+
+```json
+{
+  "provider": "windows-credential-manager",
+  "apiUrl": "https://qa.example.test",
+  "projectId": "00000000-0000-4000-8000-000000000000"
+}
+```
+
+Store the matching Generic Credential in Windows Credential Manager under target
+`QA-Check/Stage5C/CLI/Project/<projectId>` with JSON containing `apiOrigin`,
+`projectId`, and `token`:
+
+```json
+{
+  "apiOrigin": "https://qa.example.test",
+  "projectId": "00000000-0000-4000-8000-000000000000",
+  "token": "qac_<43-char-project-token>"
+}
+```
+
+Resolution rules:
+- `qa-check <project-path> --upload` reads `.qa-check-upload-runtime.json` from the scanned project directory.
+- `qa-check upload <report.json>` reads `.qa-check-upload-runtime.json` from the current working directory.
+- If the file does not exist, the CLI uses `QA_CHECK_*` environment variables.
+- If the file exists on a non-Windows platform, is malformed/unsafe (symlink, hardlink, >4096 bytes), or its vault entry is missing or invalid, upload fails closed without falling back to environment variables and without logging secret values.
+
+#### Upload behavior, errors, and exit codes
+
+- `qa-check . --upload`: runs after report generation, skips with a message when `--no-json` is set or if the scan was interrupted (exit code `130`), and preserves the scan's original exit code even if upload fails.
+- `qa-check upload <report.json>`: exits `0` on HTTP `202` (accepted and queued) or HTTP `200` (identical upload already exists), and exits `1` on usage, configuration, transport, redirect, authentication (`401`), authorization (`403`), missing project (`404`), conflict (`409`), size (`413`), validation (`400`/`422`), quota (`429`), rate-limit, response, or network/service errors.
+- Transient network, rate-limit, and `5xx` errors retry up to 3 attempts (15s timeout each, 1s then 2s backoff) using the frozen sidecar payload `.report.json.qa-check-upload.json` (which never stores tokens).
+- Full details: [docs/saas-upload.md](docs/saas-upload.md).
 
 ---
 

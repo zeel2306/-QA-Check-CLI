@@ -2,6 +2,14 @@ import chalk from "chalk";
 
 const examples = [
   {
+    command: "qa-check . --upload",
+    description: "Explicitly upload this scan's JSON report using QA_CHECK_API_URL, QA_CHECK_PROJECT_ID and QA_CHECK_TOKEN (or an explicit local .qa-check-upload-runtime.json + Windows Credential Manager entry). Upload failure does not change scan exit behavior.",
+  },
+  {
+    command: "qa-check upload reports/report.json [--allow-local-http]",
+    description: "Explicitly upload or retry a saved version-2 JSON report. HTTPS required; --allow-local-http permits loopback HTTP development only. Tokens/configuration alone never enable uploads.",
+  },
+  {
     command: "qa-check .",
     description: "Audit the current project and generate HTML, JSON, Markdown, PDF, screenshots, and history.",
   },
@@ -81,7 +89,8 @@ export function printHelp(): void {
   console.log(chalk.bold("Usage"));
   console.log("  qa-check [project-path] [options]");
   console.log("  qa-check init [project-path]");
-  console.log("  qa-check fix [project-path] [--dry-run]\n");
+  console.log("  qa-check fix [project-path] [--dry-run]");
+  console.log("  qa-check upload <report.json> [--allow-local-http]\n");
   console.log(chalk.bold("Common Commands"));
 
   for (const example of examples) {
@@ -100,6 +109,8 @@ export function printHelp(): void {
   console.log("  --lighthouse-route-timeout-ms 45000  Per-route Lighthouse budget (max 120000)");
   console.log("  --lighthouse-budget-ms 90000       Total Lighthouse budget (max 600000)");
   console.log("  --output reports             Set report folder");
+  console.log("  --upload                     Explicitly upload this scan's JSON report (nonfatal)");
+  console.log("  --allow-local-http           Allow loopback HTTP uploads for development only");
   console.log("  --no-html | --no-json        Skip report formats");
   console.log("  --markdown | --no-markdown   Enable or skip Markdown report");
   console.log("  --pdf | --no-pdf             Enable or skip PDF report");

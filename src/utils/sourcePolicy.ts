@@ -60,6 +60,11 @@ export const SOURCE_GLOB_IGNORE: readonly string[] = [
   "**/.git/**",
   "**/report.html",
   "**/report.json",
+  "**/.*.qa-check-upload.json",
+  "**/.*.qa-check-upload.json.lock",
+  "**/.*.qa-check-upload.json.*.tmp",
+  "**/.qa-check-runtime.json",
+  "**/.qa-check-upload-runtime.json",
   "**/report.md",
   "**/report.pdf",
   "**/report_full.json",
@@ -97,6 +102,9 @@ export function isProjectSourceFile(filePath: string, projectPath?: string, repo
   if (
     baseName === "report.html" ||
     baseName === "report.json" ||
+    /^\..+\.qa-check-upload\.json(?:\.lock|\.[a-z0-9-]+\.tmp)?$/.test(baseName) ||
+    baseName === ".qa-check-runtime.json" ||
+    baseName === ".qa-check-upload-runtime.json" ||
     baseName === "report.md" ||
     baseName === "report.pdf" ||
     baseName === "report_full.json" ||
